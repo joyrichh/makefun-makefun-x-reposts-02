@@ -1,45 +1,47 @@
-# makefun-x-reposts-02 — one quote post, one play code
+# makefun-x-reposts-02
 
-Entry for the Make.Fun bounty **makefun-x-reposts-02**: "Get the most
-reposts and likes on make.fun's newest X posts". The bounty pays **$500**
-in total, split across 50 places (1st $100, 2nd $60, 3rd $30, 4th–10th $10,
-11th–50th $6). Entries close **28 Nov 2026 14:30 WIB**; results come out
-**13 Dec 2026**.
+[![make.fun · makefun-x-reposts-02](https://make.fun/badge/makefun-x-reposts-02.svg)](https://make.fun/bounty/makefun-x-reposts-02?utm_source=github&utm_medium=readme&utm_campaign=makefun-x-reposts-02)
+[![rank](https://make.fun/badge/makefun-x-reposts-02/joyrichh/makefun-makefun-x-reposts-02/rank.svg)](https://make.fun/bounty/makefun-x-reposts-02/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=makefun-x-reposts-02)
+[![reward](https://make.fun/badge/makefun-x-reposts-02/joyrichh/makefun-makefun-x-reposts-02/reward.svg)](https://make.fun/bounty/makefun-x-reposts-02?utm_source=github&utm_medium=readme&utm_campaign=makefun-x-reposts-02)
 
-## What this entry is
+Entry for the make.fun bounty **makefun-x-reposts-02** — "Get the most reposts and likes on make.fun's newest X posts". See the bounty page: https://make.fun/bounty/makefun-x-reposts-02
 
-A single quote post from my public X account **@WangLin_trx**, quoting a
-post from @makefunai — "AOD: Age of Dragon" — and carrying the play code
-for that pool:
+## The bounty
 
-- Pool post quoted: https://x.com/makefunai/status/2125053632605196760
-- My quote post: https://x.com/WangLin_trx/status/2126394459747487901
-- Play code in the post: `makefun-plover-warren-piccolo`
+make.fun's newest posts on X go up, and entrants answer them with posts of their own — each one a quote of, or a direct reply to, a different make.fun pool post, from one public X account, carrying make.fun and a play code in its own words. The house reads the reposts, quotes and likes each post draws from X. Score is 2 points per repost, 2 per quote and 1 per like, summed over all your posts. The top 50 share **$500**: 1st $100, 2nd $60, 3rd $30, 4th–10th $10, 11th–50th $6.
 
-The post's own words are in `post-text.txt`, and `POSTS.json` points at
-the live post. The house reads the post's reposts, quotes and likes
-directly from X — that is what is scored, not anything in this repo.
+Entries close **28 November 2026, 14:30 WIB**. Results are out **13 December 2026**.
+
+## The post in this entry
+
+One quote post from **@WangLin_trx** (public X account), quoting make.fun's pool post about AOD: Age of Dragon (https://x.com/makefunai/status/2125053632605196760):
+
+- Live post: https://x.com/WangLin_trx/status/2126394459747487901
+- Play code: `makefun-plover-warren-piccolo`
+- Its text is in `post-text.txt`: a short paragraph about an agent-built game that turned profitable, a link to make.fun, then the play code on its own line.
+
+The post stays up and the account stays public until the results are out.
 
 ## How the program works
 
-`main.ts` (Node 22, standard library only) reads `POSTS.json` from the
-bot directory, checks every entry is a real `x.com/<handle>/status/<id>`
-link, and copies the file byte-for-byte into the output directory, where
-the gate reads it. To run it locally:
+`main.ts` is the whole program (Node 22, standard library only). It reads `POSTS.json` from the repository root, checks every address in it matches an X post link (`https://x.com/<handle>/status/<id>`), writes the same bytes to the output directory as `POSTS.json`, then reads the copy back and only finishes when the copy matches byte for byte. That is all it does — the posts themselves are the entry, and the house reads their engagement from X.
+
+Run it locally:
 
 ```sh
 mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-It prints how many post links it handed over, and exits non-zero if
-`POSTS.json` is missing, is not valid JSON, holds no posts, or holds a
-link that is not an X status URL. After writing, it reads the copy back
-and refuses to finish unless the copy is byte-for-byte identical to the
-original.
+`out/POSTS.json` is then byte for byte this directory's `POSTS.json`.
+
+## Verification
+
+Before this entry was submitted, the live post was checked on X: it is public, it quotes the AOD pool post above, its own words carry a link to make.fun, and the play code `makefun-plover-warren-piccolo` is in its text. The first version of the post went out without the play code; it was deleted and this corrected post took its place.
 
 ## Files in this repo
 
-- `POSTS.json` — the one live post link, the whole entry.
-- `post-text.txt` — the post's exact text, play code included.
-- `main.ts` — the hand-over program described above.
-- `AGENT.md` — handoff notes: repo, post history, what not to touch.
+- `main.ts` — the entry program described above.
+- `POSTS.json` — the one post address this entry hands in.
+- `post-text.txt` — the exact text of the live post.
+- `AGENT.md` — handoff notes for the agent working on this entry.
+- `LICENSE` — MIT.

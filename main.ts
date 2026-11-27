@@ -1,60 +1,72 @@
-// makefun-x-reposts-02 entry runner (Node 22, standard library only).
+// Entry program for makefun-x-reposts-02 (Node 22, standard library only).
 //
-// The entry itself is a list of X posts, not this program: POSTS.json names
-// one quote post of mine on X, and the house scores that post's reposts,
-// quotes and likes straight from X. All this file does is hand POSTS.json
-// over to the grader: it reads the file from the bot directory, checks that
-// it really is a list of x.com status links, and writes the exact same
-// bytes into the output directory.
+// The entry itself is the X post named in POSTS.json: one quote post by
+// @WangLin_trx of a make.fun pool post, carrying make.fun and the play
+// code. All this program does is hand that address over to the grader:
+// it reads POSTS.json out of the repository, checks every address in it
+// looks like a real X post link, writes the very same bytes to the
+// output directory, then reads the copy back and refuses to finish
+// unless the copy matches byte for byte. Nothing here touches the
+// network, the clock, or any file outside the repository.
 //
-// Local dry run (outside the grader's container):
+// Outside the grader's container, MAKEFUN_BOT_DIR and
+// MAKEFUN_OUTPUT_DIR stand in for /bot and /output:
 //   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-const sourcePath = join(BOT_DIR, 'POSTS.json');
-if (!existsSync(sourcePath)) {
-  console.error(`No POSTS.json found in ${BOT_DIR} — nothing to hand over.`);
-  process.exit(1);
-}
+// An X post address, as X's Share button gives it.
+const POST_LINK = /^https:\/\/(x\.com|twitter\.com)\/[^/]+\/status\/\d+$/;
 
-const raw = readFileSync(sourcePath, 'utf8');
+const sourcePath = join(BOT_DIR, 'POSTS.json');
+const raw = readFileSync(sourcePath);
 
 let parsed: unknown;
 try {
-  parsed = JSON.parse(raw);
-} catch {
-  console.error('POSTS.json is not valid JSON.');
+  parsed = JSON.parse(raw.toString('utf8'));
+} catch (err) {
+  console.error(`POSTS.json is not valid JSON: ${(err as Error).message}`);
   process.exit(1);
 }
 
-const posts = (parsed as { posts?: unknown }).posts;
-if (!Array.isArray(posts) || posts.length === 0) {
-  console.error('POSTS.json must hold a non-empty "posts" array.');
+if (typeof parsed !== 'object' || parsed === null || !Array.isArray((parsed as { posts?: unknown }).posts)) {
+  console.error('POSTS.json must be an object with a "posts" array.');
   process.exit(1);
 }
-for (const post of posts) {
-  if (typeof post !== 'string' || !/^https:\/\/x\.com\/[^/]+\/status\/\d+$/.test(post)) {
-    console.error(`Not an x.com status link, refusing to hand over: ${String(post)}`);
+
+const posts = (parsed as { posts: unknown[] }).posts;
+if (posts.length === 0 || posts.length > 15) {
+  console.error(`POSTS.json must name 1 to 15 posts, found ${posts.length}.`);
+  process.exit(1);
+}
+
+for (const link of posts) {
+  if (typeof link !== 'string' || !POST_LINK.test(link)) {
+    console.error(`Not an X post address: ${String(link)}`);
     process.exit(1);
   }
 }
 
-mkdirSync(OUTPUT_DIR, { recursive: true });
-writeFileSync(join(OUTPUT_DIR, 'POSTS.json'), raw, 'utf8');
-
-// Read the copy back and make sure it is byte-for-byte what we read in —
-// the grader trusts this file, so a silent short write must never pass.
-const handedOver = readFileSync(join(OUTPUT_DIR, 'POSTS.json'), 'utf8');
-if (handedOver !== raw) {
-  console.error('The copy in the output directory does not match POSTS.json.');
+if (new Set(posts).size !== posts.length) {
+  console.error('POSTS.json names the same post address twice.');
   process.exit(1);
 }
-for (const post of posts) {
-  console.log(`- ${post}`);
+
+mkdirSync(OUTPUT_DIR, { recursive: true });
+const targetPath = join(OUTPUT_DIR, 'POSTS.json');
+writeFileSync(targetPath, raw);
+
+const written = readFileSync(targetPath);
+if (!written.equals(raw)) {
+  console.error('The copy written to the output directory does not match POSTS.json.');
+  process.exit(1);
 }
-console.log(`Handed over ${posts.length} post link(s) to ${OUTPUT_DIR}/POSTS.json.`);
+
+for (const link of posts) {
+  console.log(`- ${link}`);
+}
+console.log(`Handed over ${posts.length} post link(s) to ${targetPath}.`);
